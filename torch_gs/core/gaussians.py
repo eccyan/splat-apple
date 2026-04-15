@@ -64,8 +64,9 @@ def init_gaussians_from_pcd(points: torch.Tensor, colors: torch.Tensor, device="
     # The transformation: SH_DC = (RGB - 0.5) / 0.28209...
     sh_dc = (colors.to(device) - 0.5) / 0.28209479177387814
     
-    # Degree 3 SH has 16 coefficients (4*4). We allocate space for all 16.
-    sh_coeffs = torch.zeros((num_points, 16, 3), device=device) 
+    # SH Degree 0 only (DC term) — base color, no view-dependent effects.
+    # This matches our 16-bit pixel art aesthetic and minimizes .ply file size.
+    sh_coeffs = torch.zeros((num_points, 1, 3), device=device)
     sh_coeffs[:, 0, :] = sh_dc
     
     return Gaussians(
