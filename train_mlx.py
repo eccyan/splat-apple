@@ -49,11 +49,12 @@ def save_ply(path, gaussians):
     PlyData([el]).write(path)
 
 def run_training(
-    data_dir: str, 
+    data_dir: str,
     img_folder: str = "images_8",
-    num_iterations: int = 2000, 
+    num_iterations: int = 2000,
     rasterizer_type: str = "python",
-    normalize_scene: bool = False
+    normalize_scene: bool = False,
+    save_iterations: list[int] | None = None,
 ):
     """
     Generic MLX training loop.
@@ -155,7 +156,14 @@ def run_training(
                 Image.fromarray((np.clip(img_np, 0, 1) * 255).astype(np.uint8)).save(
                     os.path.join(progress_dir, f"progress_{i:04d}.png")
                 )
-    
+
+        # Checkpoint saving
+        if save_iterations and (i + 1) in save_iterations:
+            ckpt = Gaussians(**params)
+            ckpt_path = os.path.join(ply_dir, f"{dataset_name}_{i+1}.ply")
+            save_ply(ckpt_path, ckpt)
+            print(f"\n  [checkpoint] Saved {ckpt_path}")
+
     # Export final
     gaussians_final = Gaussians(**params)
     print("Training done. Saving final model...")
@@ -169,13 +177,15 @@ if __name__ == "__main__":
     parser.add_argument("--num_iterations", type=int, default=2000, help="Number of training steps")
     parser.add_argument("--rasterizer", type=str, default="python", choices=["python", "cpp"], help="Rasterizer version")
     parser.add_argument("--normalize", action="store_true", help="Apply scene normalization (recommended for 360 scenes)")
-    
+    parser.add_argument("--save_iterations", type=int, nargs="+", default=None, help="Save checkpoint .ply at these iterations (e.g., 3000 5000 7000)")
+
     args = parser.parse_args()
-    
+
     run_training(
         data_dir=args.data_dir,
         img_folder=args.img_folder,
         num_iterations=args.num_iterations,
         rasterizer_type=args.rasterizer,
-        normalize_scene=args.normalize
+        normalize_scene=args.normalize,
+        save_iterations=args.save_iterations,
     )
